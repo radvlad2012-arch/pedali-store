@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEDALI — Sneakers Store</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f6;color:#171717;font-family:Arial,sans-serif}
+header{padding:22px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:30px;font-weight:900;letter-spacing:3px}
+.cart{background:#fff;border:0;border-radius:12px;padding:12px;font-size:16px}
+.hero{margin:10px 16px;padding:25px;background:#e5e7eb;border-radius:20px}
+.hero h1{font-size:35px;margin:12px 0}
+.hero p{color:#555}
+.hero img{width:100%;border-radius:14px;max-height:180px;object-fit:cover}
+h2{margin:25px 18px 15px}
+.filters{display:flex;gap:8px;padding:0 16px;overflow:auto}
+.filters button{border:0;border-radius:20px;padding:11px 17px;background:white;white-space:nowrap}
+.filters button.active{background:#171717;color:white}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+.product{background:white;border-radius:16px;padding:10px}
+.product img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.product h3{font-size:16px;margin:10px 0 5px}
+.product p{font-size:12px;color:#777}
+.price{font-weight:bold;margin:10px 0}
+.product button,.checkout{width:100%;padding:12px;background:#171717;color:white;border:0;border-radius:10px}
+footer{text-align:center;padding:30px;color:#888}
+#cartPanel{display:none;background:white;padding:18px;margin:16px;border-radius:16px}
+</style>
+</head>
+<body>
+<header>
+<div>
+<div class="logo">PEDALI</div>
+<small>SNEAKER STORE</small>
+</div>
+<button class="cart" onclick="showCart()">🛍️ Корзина <span id="count">0</span></button>
+</header>
+
+<section class="hero">
+<small>NEW COLLECTION 2026</small>
+<h1>FIND YOUR STYLE.</h1>
+<p>Твоя идеальная пара ждёт тебя.</p>
+<img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700" alt="Кроссовки">
+</section>
+
+<h2>Каталог обуви</h2>
+<div class="filters">
+<button class="active" onclick="filter('Все',this)">Все</button>
+<button onclick="filter('Мужские',this)">Мужские</button>
+<button onclick="filter('Женские',this)">Женские</button>
+</div>
+
+<div class="products" id="products"></div>
+
+<section id="cartPanel">
+<h2>Твоя корзина</h2>
+<div id="cartItems"></div>
+<h3 id="total"></h3>
+<button class="checkout" onclick="order()">Оформить заказ</button>
+</section>
+
+<footer>PEDALI © 2026<br>Твой стиль. Твой выбор.</footer>
+
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+const items=[
+{name:"Air Force 1",price:7990,category:"Мужские",img:"https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?w=500"},
+{name:"New Balance 9060",price:9490,category:"Мужские",img:"https://images.unsplash.com/photo-1539185441755-769473a23570?w=500"},
+{name:"Adidas Samba",price:6990,category:"Женские",img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500"},
+{name:"Air Max 90",price:8490,category:"Мужские",img:"https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?w=500"}
+];
+
+let cart=[];
+let current="Все";
+
+function render(){
+let list=items.filter(x=>current==="Все"||x.category===current);
+document.getElementById("products").innerHTML=list.map((x)=>{
+let i=items.indexOf(x);
+return `<div class="product">
+<img src="${x.img}" alt="${x.name}">
+<h3>${x.name}</h3>
+<p>${x.category} • Кроссовки</p>
+<div class="price">${x.price.toLocaleString("ru-RU")} ₽</div>
+<button onclick="add(${i})">В корзину</button>
+</div>`;
+}).join("");
+}
+function filter(c,b){
+current=c;
+document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");
+render();
+}
+function add(i){
+cart.push(items[i]);
+document.getElementById("count").textContent=cart.length;
+tg.HapticFeedback?.impactOccurred("light");
+}
+function showCart(){
+let panel=document.getElementById("cartPanel");
+panel.style.display="block";
+document.getElementById("cartItems").innerHTML=cart.length?
+cart.map(x=>`<p>${x.name} — ${x.price.toLocaleString("ru-RU")} ₽</p>`).join(""):"Корзина пока пустая";
+document.getElementById("total").textContent="Итого: "+cart.reduce((s,x)=>s+x.price,0).toLocaleString("ru-RU")+" ₽";
+panel.scrollIntoView({behavior:"smooth"});
+}
+function order(){
+if(!cart.length){alert("Добавь товары в корзину");return;}
+let data={items:cart.map(x=>({name:x.name,price:x.price})),total:cart.reduce((s,x)=>s+x.price,0)};
+if(tg.initData){
+tg.sendData(JSON.stringify(data));
+}else{
+alert("Открой магазин через Telegram для оформления заказа");
+}
+}
+render();
+</script>
+</body>
+</html>
